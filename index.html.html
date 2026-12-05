@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fishing Life Simulator — Prototype 1</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#bfe9f4;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+  #game{position:fixed;inset:0}
+  #hud{position:fixed;inset:0;pointer-events:none;color:#23404a}
+  .pill{background:#ffffffdf;border:2px solid #fff;border-radius:18px;padding:9px 13px;box-shadow:0 4px 12px #315d6b22;font-weight:700}
+  #brand{position:absolute;top:12px;left:12px;font-size:14px}
+  #stats{position:absolute;top:12px;right:12px;display:flex;gap:7px;font-size:13px}
+  #hint{position:absolute;top:68px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+  #bottom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:end}
+  button{pointer-events:auto;border:0;border-radius:18px;padding:13px 18px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(#ffb84d,#f28c38);box-shadow:0 5px 0 #cf7130;touch-action:manipulation}
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 #cf7130}
+  #movePad{position:absolute;left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;background:#ffffff88;border:3px solid #fff;pointer-events:auto;touch-action:none}
+  #stick{position:absolute;width:44px;height:44px;border-radius:50%;background:#72b9c9;border:3px solid white;left:31px;top:31px;box-shadow:0 3px 7px #23404a44}
+  #message{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);max-width:85%;text-align:center;font-weight:800;font-size:20px;background:#fffefaed;border:3px solid white;border-radius:22px;padding:18px 22px;box-shadow:0 8px 24px #23404a33;display:none}
+  #sub{font-size:13px;font-weight:600;margin-top:6px;color:#57717a}
+  @media(min-width:700px){#movePad{width:130px;height:130px}#stick{left:40px;top:40px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+  <div id="brand" class="pill">🐟 FISHING LIFE <span style="color:#e88a39">• PROTOTYPE 1</span></div>
+  <div id="stats"><div class="pill">🪙 <span id="coins">100</span></div><div class="pill">🐠 <span id="fish">0</span></div></div>
+  <div id="hint" class="pill">Move with the joystick • Walk to the river and cast!</div>
+  <div id="message"><div id="msgTitle">Nice catch!</div><div id="sub">You caught a fish.</div></div>
+  <div id="movePad"><div id="stick"></div></div>
+  <div id="bottom"><button id="fishBtn">🎣 CAST LINE</button></div>
+</div>
+<script>
+/* Load the 3D engine from more than one CDN for better compatibility. */
+(function loadThree(sources, done) {
+  if (window.THREE) { done(); return; }
+  if (!sources.length) {
+    document.getElementById('hint').textContent =
+      '3D engine blocked. Open this file in Safari/Chrome with internet, then refresh.';
+    return;
+  }
+  const script = document.createElement('script');
+  script.src = sources.shift();
+  script.onload = done;
+  script.onerror = () => loadThree(sources, done);
+  document.head.appendChild(script);
+})([
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+  'https://unpkg.com/three@0.160.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js'
+], startGame);
+function startGame() {
+(() => {
+ if(!window.THREE){document.getElementById('hint').textContent='3D engine blocked. Open this file in Safari/Chrome with internet, then refresh.';return;}
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbfe9f4); scene.fog=new THREE.Fog(0xbfe9f4,24,65);
+ const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100); camera.position.set(0,6,10);
+ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false;
+ document.getElementById('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x7b9d82,2));
+ const sun=new THREE.DirectionalLight(0xffffff,1.2); sun.position.set(-5,10,5);scene.add(sun);
+ const mat=(c)=>new THREE.MeshLambertMaterial({color:c});
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x8acb83));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+ // River
+ const river=new THREE.Mesh(new THREE.BoxGeometry(5,.12,60),new THREE.MeshLambertMaterial({color:0x55b9d2,transparent:true,opacity:.92}));river.position.set(0,0,-4);scene.add(river);
+ // river banks
+ for(let x of [-3.0,3.0]){let bank=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,60),mat(0xd9c58d));bank.position.set(x,.01,-4);scene.add(bank);}
+ // stepping stones
+ for(let i=0;i<9;i++){let s=new THREE.Mesh(new THREE.CylinderGeometry(.35,.42,.16,7),mat(0x9da8a0));s.position.set((i%2?2.9:-2.9),.05,-18+i*3.2);scene.add(s);}
+ // trees and bushes
+ function tree(x,z,scale=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,1.2,6),mat(0x95633d));trunk.position.set(x,.5*scale,z);trunk.scale.setScalar(scale);scene.add(trunk);
+  let crown=new THREE.Mesh(new THREE.SphereGeometry(.85,8,7),mat([0x4eaa68,0x65b96d,0x77c77b][Math.floor(Math.random()*3)]));crown.position.set(x,1.55*scale,z);crown.scale.set(1,1.05,1);crown.scale.multiplyScalar(scale);scene.add(crown);}
+ for(let i=0;i<26;i++){let side=i%2?1:-1;tree(side*(4.5+Math.random()*5),-27+Math.random()*48,.7+Math.random()*.55);}
+ // clouds
+ for(let i=0;i<5;i++){let cloud=new THREE.Mesh(new THREE.SphereGeometry(.7,7,6),mat(0xffffff));cloud.position.set(-9+i*4,7,-12-Math.random()*12);cloud.scale.set(1.7,.55,.8);scene.add(cloud);}
+ // character group
+ const player=new THREE.Group();scene.add(player);
+ const skin=mat(0xffd0a5), shirt=mat(0xffa34d), pants=mat(0x477ba8), dark=mat(0x51453d);
+ function ball(parent,geo,material,pos,scale){let m=new THREE.Mesh(geo,material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;}
+ ball(player,new THREE.CylinderGeometry(.22,.27,.65,8),shirt,[0,.72,0],[1,1,1]);
+ ball(player,new THREE.SphereGeometry(.27,10,8),skin,[0,1.25,0],[.95,1, .9]);
+ ball(player,new THREE.SphereGeometry(.29,8,6),mat(0x5a4035),[0,1.42,-.015],[1,.55,1]);
+ ball(player,new THREE.BoxGeometry(.17,.42,.18),pants,[-.14,.25,0],[1,1,1]);
+ ball(player,new THREE.BoxGeometry(.17,.42,.18),pants,[.14,.25,0],[1,1,1]);
+ ball(player,new THREE.SphereGeometry(.09,7,6),dark,[-.1,1.28,.235],[.7,.8,.5]);
+ ball(player,new THREE.SphereGeometry(.09,7,6),dark,[.1,1.28,.235],[.7,.8,.5]);
+ // fishing rod, held at side
+ const rod=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,2.1,5),mat(0x805b39));rod.position.set(.42,1.15,-.05);rod.rotation.z=-.32;player.add(rod);
+ player.position.set(0,0,5);
+ // little flower patches
+ for(let i=0;i<22;i++){let f=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),mat(i%2?0xffe27a:0xff91b5));f.position.set((Math.random()>.5?1:-1)*(4+Math.random()*7),.1,-25+Math.random()*45);scene.add(f);}
+ let caught=0,coins=100,casting=false,castTimer=0;
+ const coinsEl=document.getElementById('coins'),fishEl=document.getElementById('fish');
+ const msg=document.getElementById('message');
+ function toast(title,sub){document.getElementById('msgTitle').textContent=title;document.getElementById('sub').textContent=sub;msg.style.display='block';setTimeout(()=>msg.style.display='none',2400);}
+ document.getElementById('fishBtn').addEventListener('click',()=>{
+   if(casting)return;
+   const nearRiver=Math.abs(player.position.x)<4.5 && player.position.z<3 && player.position.z>-28;
+   if(!nearRiver){toast('Find the river first!','Walk closer to the water before casting.');return;}
+   casting=true;castTimer=2.4;document.getElementById('fishBtn').textContent='⏳ WAITING...';
+   toast('Line cast!','Wait a moment for a bite...');
+ });
+ // movement joystick and keyboard
+ let joy={x:0,y:0},keys={};
+ const pad=document.getElementById('movePad'),stick=document.getElementById('stick');let active=false;
+ function setJoy(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.32,len=Math.hypot(dx,dy);if(len>lim){dx*=lim/len;dy*=lim/len;}joy.x=dx/lim;joy.y=dy/lim;stick.style.transform=`translate(${dx}px,${dy}px)`;}
+ pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.pointerId);setJoy(e)});
+ pad.addEventListener('pointermove',e=>{if(active)setJoy(e)});
+ function stopJoy(){active=false;joy.x=joy.y=0;stick.style.transform='translate(0,0)';}
+ pad.addEventListener('pointerup',stopJoy);pad.addEventListener('pointercancel',stopJoy);
+ addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+ const clock=new THREE.Clock();
+ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+  let ix=joy.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
+  let iz=joy.y+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);
+  let mag=Math.hypot(ix,iz);if(mag>1){ix/=mag;iz/=mag;}
+  player.position.x=THREE.MathUtils.clamp(player.position.x+ix*dt*4,-10,10);
+  player.position.z=THREE.MathUtils.clamp(player.position.z+iz*dt*4,-28,12);
+  if(mag>.08){player.rotation.y=Math.atan2(ix,iz);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.035;}
+  camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+5.2,player.position.z+8.5),.08);
+  camera.lookAt(player.position.x,.8,player.position.z-1.5);
+  if(casting){castTimer-=dt;if(castTimer<=0){casting=false;caught++;coins+=10+Math.floor(Math.random()*16);fishEl.textContent=caught;coinsEl.textContent=coins;document.getElementById('fishBtn').textContent='🎣 CAST LINE';let names=['Tiny River Carp','Silver Minnow','Bluefin Barbel','Golden Guppy'];let name=names[Math.floor(Math.random()*names.length)];toast('🐟 '+name+'!','Fish added to your collection • Coins earned!');}}
+  renderer.render(scene,camera);
+ }
+ animate();
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+}
+</script>
+</body>
+</html>
