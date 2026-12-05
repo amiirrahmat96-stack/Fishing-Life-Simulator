@@ -12,8 +12,8 @@
   #brand{position:absolute;top:12px;left:12px;font-size:14px}
   #stats{position:absolute;top:12px;right:12px;display:flex;gap:7px;font-size:13px}
   #hint{position:absolute;top:68px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
-  #bottom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:end}
-  button{pointer-events:auto;border:0;border-radius:18px;padding:13px 18px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(#ffb84d,#f28c38);box-shadow:0 5px 0 #cf7130;touch-action:manipulation}
+  #bottom{position:absolute;bottom:24px;right:20px;display:flex;gap:10px;align-items:end}
+  button{pointer-events:auto;border:0;border-radius:18px;padding:13px 16px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(#ffb84d,#f28c38);box-shadow:0 5px 0 #cf7130;touch-action:manipulation}
   button:active{transform:translateY(3px);box-shadow:0 2px 0 #cf7130}
   #movePad{position:absolute;left:18px;bottom:20px;width:112px;height:112px;border-radius:50%;background:#ffffff88;border:3px solid #fff;pointer-events:auto;touch-action:none}
   #stick{position:absolute;width:44px;height:44px;border-radius:50%;background:#72b9c9;border:3px solid white;left:31px;top:31px;box-shadow:0 3px 7px #23404a44}
@@ -27,10 +27,10 @@
 <div id="hud">
   <div id="brand" class="pill">🐟 FISHING LIFE <span style="color:#e88a39">• PROTOTYPE 1</span></div>
   <div id="stats"><div class="pill">🪙 <span id="coins">100</span></div><div class="pill">🐠 <span id="fish">0</span></div></div>
-  <div id="hint" class="pill">Move with the joystick • Walk to the river and cast!</div>
+  <div id="hint" class="pill">MOBA camera view • Move with the joystick • Walk to the river and cast!</div>
   <div id="message"><div id="msgTitle">Nice catch!</div><div id="sub">You caught a fish.</div></div>
   <div id="movePad"><div id="stick"></div></div>
-  <div id="bottom"><button id="fishBtn">🎣 CAST LINE</button></div>
+  <div id="bottom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="fishBtn">🎣 CAST LINE</button><button id="zoomIn" aria-label="Zoom in">+</button></div>
 </div>
 <script>
 /* Load the 3D engine from more than one CDN for better compatibility. */
@@ -111,6 +111,9 @@ function startGame() {
  function stopJoy(){active=false;joy.x=joy.y=0;stick.style.transform='translate(0,0)';}
  pad.addEventListener('pointerup',stopJoy);pad.addEventListener('pointercancel',stopJoy);
  addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+ let cameraHeight = 10.5, cameraBack = 8.0;
+ document.getElementById('zoomIn').addEventListener('click',()=>{cameraHeight=Math.max(7,cameraHeight-1);cameraBack=Math.max(5.5,cameraBack-.5);});
+ document.getElementById('zoomOut').addEventListener('click',()=>{cameraHeight=Math.min(16,cameraHeight+1);cameraBack=Math.min(12,cameraBack+.5);});
  const clock=new THREE.Clock();
  function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
   let ix=joy.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
@@ -119,8 +122,8 @@ function startGame() {
   player.position.x=THREE.MathUtils.clamp(player.position.x+ix*dt*4,-10,10);
   player.position.z=THREE.MathUtils.clamp(player.position.z+iz*dt*4,-28,12);
   if(mag>.08){player.rotation.y=Math.atan2(ix,iz);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.035;}
-  camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+5.2,player.position.z+8.5),.08);
-  camera.lookAt(player.position.x,.8,player.position.z-1.5);
+  camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+cameraHeight,player.position.z+cameraBack),.08);
+  camera.lookAt(player.position.x,.65,player.position.z-2.0);
   if(casting){castTimer-=dt;if(castTimer<=0){casting=false;caught++;coins+=10+Math.floor(Math.random()*16);fishEl.textContent=caught;coinsEl.textContent=coins;document.getElementById('fishBtn').textContent='🎣 CAST LINE';let names=['Tiny River Carp','Silver Minnow','Bluefin Barbel','Golden Guppy'];let name=names[Math.floor(Math.random()*names.length)];toast('🐟 '+name+'!','Fish added to your collection • Coins earned!');}}
   renderer.render(scene,camera);
  }
