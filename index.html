@@ -83,26 +83,51 @@ try {
  // trees
  function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);world.add(g);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,1.7,8),wood);trunk.position.y=.85;trunk.castShadow=true;g.add(trunk);
-  sphere(1.05,leaf,x,0,0,g); // position adjusted below
-  g.children[1].position.set(0,2.25,0);
-  sphere(.72,leaf2,0,2.65,.15,g);
+  sphere(1.05,leaf,0,2.15,0,g);
+  sphere(.72,leaf2,-.38,2.58,.12,g);
+  sphere(.72,leaf2,.40,2.52,-.10,g);
  }
  [[-15,-14],[-13,-4],[-16,8],[-12,17],[14,13],[18,4],[18,-16],[7,-18],[-20,0]].forEach((p,i)=>tree(p[0],p[1],i%3===0?1.2:.9));
  // rocks and flowers
  for(let i=0;i<14;i++){let x=-10+Math.random()*20,z=-20+Math.random()*40;if(Math.abs(x)<4)continue;sphere(.16,mat(i%2?0xffd66b:0xff8e9b),x,.12,z)}
- // player character group, cute chibi proportions
+ // small fence, stepping stones and garden patches
+ for(let i=0;i<5;i++){box(.12,.65,.12,wood,8+i*.85,.3,-3);if(i<4)box(.9,.10,.10,cream,8.42+i*.85,.48,-3);}
+ for(let i=0;i<5;i++){const stone=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,.12,8),mat(0xb7b4a5));stone.position.set(2.1,.05,12+i*1.15);stone.rotation.y=i*.25;world.add(stone);}
+ for(let i=0;i<6;i++){sphere(.12,mat(i%2?0xffdf72:0xff9bb0),10+(i%3)*.55,.15,-5+Math.floor(i/3)*.55);}
+ // player character: more detailed chibi-style adventurer
  const player=new THREE.Group();world.add(player);player.position.set(0,0,8);
  const skin=mat(0xffd0a6), shirt=mat(0x4d91d0), pants=mat(0x38516b), hair=mat(0x563b2d), eye=mat(0x28221f);
- sphere(.48,pants,0,.48,0,player);
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.65,4,8),shirt);body.position.y=1.25;body.castShadow=true;player.add(body);
- sphere(.53,skin,0,2.05,0,player);
- // hair cap and eyes
- sphere(.54,hair,0,2.36,-.04,player);
- sphere(.075,eye,-.19,2.08,.46,player);sphere(.075,eye,.19,2.08,.46,player);
- // cap brim
- const brim=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.09,20),mat(0xe8bd68));brim.position.set(0,2.42,0);player.add(brim);
- // simple fishing rod on player's side
- const rod=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,2.1,6),wood);rod.position.set(.58,1.8,-.15);rod.rotation.z=-.35;player.add(rod);
+ const shoe=mat(0x5b392b), trim=mat(0xffd36c);
+ // legs and shoes
+ const leftLeg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,4,8),pants);
+ leftLeg.position.set(-.19,.42,0);leftLeg.castShadow=true;player.add(leftLeg);
+ const rightLeg=leftLeg.clone();rightLeg.position.x=.19;player.add(rightLeg);
+ sphere(.17,shoe,-.19,.13,.10,player);sphere(.17,shoe,.19,.13,.10,player);
+ // rounded torso, collar and little backpack
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.55,6,12),shirt);body.position.y=1.12;body.castShadow=true;player.add(body);
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,8,18),cream);collar.position.set(0,1.48,.12);player.add(collar);
+ box(.48,.55,.22,wood,-.43,1.18,-.18,player);
+ // arms
+ const armGeo=new THREE.CapsuleGeometry(.12,.48,4,8);
+ const leftArm=new THREE.Mesh(armGeo,shirt);leftArm.position.set(-.49,1.22,.02);leftArm.rotation.z=-.28;leftArm.castShadow=true;player.add(leftArm);
+ const rightArm=new THREE.Mesh(armGeo,shirt);rightArm.position.set(.49,1.22,.02);rightArm.rotation.z=.28;rightArm.castShadow=true;player.add(rightArm);
+ sphere(.14,skin,-.57,.91,.07,player);sphere(.14,skin,.57,.91,.07,player);
+ // oversized friendly face
+ sphere(.49,skin,0,2.02,.04,player);
+ // layered hair and fringe
+ sphere(.51,hair,0,2.30,-.04,player);
+ sphere(.25,hair,-.32,2.20,.20,player);sphere(.25,hair,.32,2.20,.20,player);
+ sphere(.17,hair,0,2.13,.43,player);
+ // eyes, cheeks and smile
+ sphere(.055,eye,-.18,2.03,.49,player);sphere(.055,eye,.18,2.03,.49,player);
+ sphere(.045,mat(0xf28e91),-.31,1.88,.43,player);sphere(.045,mat(0xf28e91),.31,1.88,.43,player);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,6,16,Math.PI),mat(0x9b554c));smile.position.set(0,1.86,.50);smile.rotation.z=Math.PI;player.add(smile);
+ // soft yellow explorer hat
+ const hatTop=new THREE.Mesh(new THREE.CylinderGeometry(.31,.38,.22,16),trim);hatTop.position.set(0,2.68,-.02);player.add(hatTop);
+ const brim=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.075,24),trim);brim.position.set(0,2.56,-.02);player.add(brim);
+ // fishing rod held at the side
+ const rod=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,2.25,8),wood);rod.position.set(.72,1.72,-.08);rod.rotation.z=-.32;player.add(rod);
+ const rodGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.34,10),mat(0xd6a36a));rodGrip.position.set(.68,1.04,.0);rodGrip.rotation.z=-.32;player.add(rodGrip);
 
  // camera follows player with MOBA-like elevated rear angle
  let zoom=1, targetX=0,targetZ=8;
