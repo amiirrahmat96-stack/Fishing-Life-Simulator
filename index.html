@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fishing Life Simulator — World Update</title>
+<style>
+:root{--deep:#254b39;--cream:#fff4d9;--gold:#f0bd5e}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#86c9e2;font-family:system-ui,-apple-system,Arial;touch-action:none;color:#243b2f}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#tank3d{display:none}
+#hud{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;left:9px;right:9px;top:8px;display:flex;justify-content:space-between;gap:7px}
+.pill{background:#254b39ed;color:#fff;border:2px solid #e8d5a3;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:900;box-shadow:0 3px 0 #183526}
+#loc{position:absolute;top:54px;left:10px}
+#tip{position:absolute;left:10px;bottom:145px;max-width:160px;background:#254b39df;color:#fff;padding:8px 9px;border:1px solid #e8d5a3;border-radius:9px;font-size:11px;line-height:1.35}
+#stick{position:absolute;left:16px;bottom:16px;width:110px;height:110px;border-radius:50%;background:#ffffff66;border:3px solid #fff;pointer-events:auto}
+#nub{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #b5c6a1;box-shadow:0 2px 4px #345}
+.actions{position:absolute;right:10px;bottom:14px;display:grid;grid-template-columns:repeat(2,72px);gap:6px;pointer-events:auto}
+button{font-family:inherit;cursor:pointer}
+.act{min-height:52px;border:2px solid #fff2d0;border-radius:10px;background:#d58c43;color:#fff;font-size:11px;font-weight:950;text-shadow:0 1px 2px #543;box-shadow:0 3px 0 #8a562d}
+.act.blue{background:#438eae}.act.green{background:#448354}.act.purple{background:#8765a6}
+#back{display:none;position:absolute;bottom:15px;left:50%;transform:translateX(-50%);pointer-events:auto;background:#254b39;color:#fff;border:2px solid #fff;border-radius:10px;padding:11px 16px;font-weight:900}
+#toast{display:none;position:absolute;top:17%;left:50%;transform:translateX(-50%);background:#254b39ed;color:#fff;border:2px solid #e8d5a3;border-radius:10px;padding:9px 13px;font-weight:900;font-size:13px;white-space:nowrap}
+#panel{display:none;pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(93vw,440px);max-height:78vh;overflow:auto;background:#fff4d9;border:4px solid #8a6540;border-radius:12px;padding:13px;box-shadow:0 10px 35px #17362899}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.head h2{font-size:18px;margin:0;color:#315a40}.close{background:#97523c;color:#fff;border:0;border-radius:7px;padding:7px 10px;font-weight:900}
+#body p{font-size:13px;line-height:1.45;margin:7px 0}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}.card{background:#fff;border:2px solid #e0cfaa;border-radius:9px;padding:9px;font-size:12px}.card strong{display:block;color:#315a40;font-size:13px;margin-bottom:3px}.card button,.wide{background:#448354;color:#fff;border:0;border-radius:7px;padding:7px 9px;font-weight:900;font-size:11px;margin:5px 3px 0 0}.wide{width:100%;padding:10px}
+#fishgame{display:none;position:absolute;inset:0;background:#152c2c88;pointer-events:auto}
+.gamebox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,390px);background:#fff4d9;border:4px solid #8a6540;border-radius:12px;padding:14px;text-align:center}
+.gamebox h2{margin:0 0 5px;color:#315a40}.bar{height:24px;background:#b6c9a4;border:2px solid #426044;border-radius:7px;overflow:hidden;position:relative;margin:8px 0}.safe{position:absolute;left:34%;width:30%;height:100%;background:#71bd6d88}.fill{height:100%;width:0;background:#e3a83f;transition:width .08s}.tension{height:14px;background:#ddd;border:2px solid #555;border-radius:7px;overflow:hidden}.tension>div{height:100%;width:20%;background:#4ca5c0}.gamebox p{font-size:12px;margin:6px}.reel{background:#3c8050;color:#fff;border:3px solid #fff;border-radius:10px;padding:13px 28px;font-weight:950;font-size:16px;margin-top:9px;touch-action:none}
+@media(max-height:650px){#stick{width:92px;height:92px}#nub{left:24px;top:24px}#tip{bottom:120px}.actions{grid-template-columns:repeat(2,64px)}.act{min-height:46px}}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas><canvas id="tank3d"></canvas>
+<div id="hud">
+ <div class="top"><div class="pill">🎣 FISHING LIFE<br><small>WORLD UPDATE • SINGLE PLAYER</small></div><div class="pill">🪙 <span id="coins">120</span></div></div>
+ <div class="pill" id="loc">🌿 Kampung Sungai</div>
+ <div id="tip">Map lebih luas. Cari tebing sungai, tasik atau pantai untuk memancing.</div>
+ <div id="toast"></div>
+ <div id="stick"><div id="nub"></div></div>
+ <div class="actions" id="actions">
+  <button class="act" id="cast">🎣<br>MEMANCING</button><button class="act blue" id="bag">🎒<br>KOLEKSI</button>
+  <button class="act green" id="shop">🛒<br>KEDAI</button><button class="act purple" id="home">🏡<br>RUMAH</button>
+  <button class="act blue" id="tank">🐠<br>AKUARIUM</button><button class="act green" id="breed">🥚<br>PEMBIAKAN</button>
+  <button class="act purple" id="contest">🏆<br>PERTANDINGAN</button><button class="act" id="save">💾<br>SIMPAN</button>
+ </div>
+ <button id="back">← Kembali ke kampung</button>
+ <div id="panel"><div class="head"><h2 id="title">Menu</h2><button class="close" id="close">✕</button></div><div id="body"></div></div>
+</div>
+<div id="fishgame">
+ <div class="gamebox"><h2>🐟 Tarik Ikan!</h2><p id="fishname">Ikan sedang melawan. Kekalkan tension di zon hijau.</p>
+ <div class="bar"><div class="safe"></div><div class="fill" id="progress"></div></div>
+ <p>Progress tangkapan</p><div class="tension"><div id="tension"></div></div><p id="tensiontext">Tension tali: 20%</p>
+ <p>Tekan dan tahan REEL untuk menarik. Lepaskan seketika jika tension tinggi.</p><button class="reel" id="reel">REEL! 🎣</button>
+ </div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('world'),g=c.getContext('2d');let W=innerWidth,H=innerHeight,dpr=1;
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);c.width=Math.round(W*dpr*.72);c.height=Math.round(H*dpr*.72);g.setTransform(dpr*.72,0,0,dpr*.72,0,0)}addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id),species=[
+{id:'keli',name:'Ikan Keli',emoji:'🐟',rarity:'Biasa',value:8,color:'#697f8a',shape:'long'},
+{id:'lampam',name:'Ikan Lampam',emoji:'🐠',rarity:'Biasa',value:10,color:'#e6ae4a',shape:'round'},
+{id:'tilapia',name:'Tilapia Merah',emoji:'🐟',rarity:'Tidak biasa',value:18,color:'#df7867',shape:'round'},
+{id:'haruan',name:'Haruan',emoji:'🐍',rarity:'Jarang',value:32,color:'#63894f',shape:'long'},
+{id:'patin',name:'Ikan Patin',emoji:'🐟',rarity:'Jarang',value:38,color:'#a6a9ad',shape:'long'},
+{id:'koi',name:'Koi',emoji:'🐠',rarity:'Epik',value:75,color:'#f28b48',shape:'koi'},
+{id:'arowana',name:'Arowana',emoji:'🐉',rarity:'Legenda',value:160,color:'#e4a43e',shape:'long'},
+{id:'rainbow',name:'Koi Pelangi',emoji:'🌈',rarity:'Mistik',value:300,color:'#b76bd2',shape:'koi'}
+];
+const state={coins:120,fish:[],tank:[],eggs:0,level:1,xp:0,rod:1,bait:8,house:1,decor:0,contests:0};
+try{let old=JSON.parse(localStorage.getItem('fishingLifeSaveV1')||'null');if(old)Object.assign(state,old)}catch(e){}
+$('coins').textContent=state.coins;
+const p={x:-250,y:70,dir:1,walk:0};let joy={x:0,y:0},mode='world',castCooldown=0;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=(a,b)=>a+Math.random()*(b-a);
+function riverX(y){return -100+85*Math.sin((y+260)/270)+35*Math.sin(y/105)}
+function waterInfo(x,y){
+ let d=Math.abs(x-riverX(y));
+ if(d<75)return {water:true,type:'Sungai',d};
+ // upper-left lake
+ if((x+480)**2/1.2+(y+300)**2<150**2)return {water:true,type:'Tasik',d:0};
+ // sea on south-east edge
+ if(x>560&&y>430)return {water:true,type:'Laut',d:0};
+ return {water:false,d};
+}
+function onBridge(x,y){return Math.abs(y-35)<34&&Math.abs(x-riverX(y))<145}
+function blocked(x,y){let w=waterInfo(x,y);return w.water&&!onBridge(x,y)}
+function fishingSpot(){let w=waterInfo(p.x,p.y);if(w.water)return null;let d=Math.abs(p.x-riverX(p.y));if(d<205&&d>75)return {type:'Sungai',d};if((p.x+480)**2/1.2+(p.y+300)**2<220**2)return {type:'Tasik',d:100};if(p.x>510&&p.y>370)return {type:'Laut',d:100};return null}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2300)}
+function save(quiet=false){try{localStorage.setItem('fishingLifeSaveV1',JSON.stringify(state));if(!quiet)toast('💾 Progress disimpan!')}catch(e){toast('Browser tidak membenarkan simpanan.')}}
+function panel(title,html){$('title').textContent=title;$('body').innerHTML=html;$('panel').style.display='block'}
+function closePanel(){$('panel').style.display='none'}$('close').onclick=closePanel;
+function fishRecord(sp){return {...sp,uid:Date.now()+Math.random(),size:(18+Math.random()*42).toFixed(1),sex:Math.random()<.5?'Jantan':'Betina',health:100}}
+function awardFish(sp){let f=fishRecord(sp);state.fish.push(f);state.xp+=10;if(state.xp>=state.level*100){state.level++;state.xp=0;toast('⭐ Level naik ke '+state.level+'!')}return f}
+function updateCoins(){$('coins').textContent=state.coins}
+let mini=null,miniRAF=0;
+function startFishing(){
+ let spot=fishingSpot();if(!spot){toast('Dekati tebing sungai, tasik atau pantai dahulu.');return}
+ if(state.bait<=0){toast('Umpan habis. Beli di kedai!');return}if(mini){return}
+ state.bait--;let pool=spot.type==='Laut'?[species[1],species[2],species[4],species[6],species[7]]:spot.type==='Tasik'?[species[1],species[3],species[5],species[7]]:[species[0],species[1],species[2],species[3],species[4],species[5],species[6]];
+ let r=Math.random(),idx=r<.48?Math.floor(Math.random()*3):r<.82?3+Math.floor(Math.random()*2):r<.97?5:pool.length-1;let chosen=pool[Math.min(idx,pool.length-1)];
+ mini={fish:chosen,progress:0,tension:24,pulling:0,last:performance.now(),holding:false,done:false};
+ $('fishname').textContent=chosen.emoji+' '+chosen.name+' menggigit! Jangan biarkan tali putus.';
+ $('progress').style.width='0%';$('tension').style.width='24%';$('tensiontext').textContent='Tension tali: 24%';$('fishgame').style.display='block';
+ miniRAF=requestAnimationFrame(fishingLoop);save(true);
+}
+function fishingLoop(now){if(!mini)return;let dt=Math.min((now-mini.last)/1000,.05);mini.last=now;
+ if(mini.holding){mini.progress+=dt*20;mini.tension+=dt*18}else{mini.tension-=dt*24}
+ if(Math.random()<dt*.75)mini.pulling=rand(9,22);mini.tension+=mini.pulling*dt;mini.pulling=Math.max(0,mini.pulling-dt*35);
+ mini.tension=clamp(mini.tension,0,112);$('progress').style.width=clamp(mini.progress,0,100)+'%';$('tension').style.width=mini.tension+'%';$('tensiontext').textContent='Tension tali: '+Math.round(mini.tension)+'%';
+ $('tension').style.background=mini.tension>78?'#d95b4b':mini.tension>60?'#e5b34b':'#4ca5c0';
+ if(mini.tension>=100){let lost=mini.fish.name;mini=null;$('fishgame').style.display='none';toast('💔 Tali putus! '+lost+' terlepas. Cuba lagi.');return}
+ if(mini.progress>=100){let f=awardFish(mini.fish);state.coins+=3;updateCoins();mini=null;$('fishgame').style.display='none';toast('🎉 Dapat '+f.name+' · '+f.rarity+'!');save(true);return}
+ miniRAF=requestAnimationFrame(fishingLoop)
+}
+const reel=$('reel');reel.addEventListener('pointerdown',e=>{e.preventDefault();if(mini)mini.holding=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>reel.addEventListener(ev,()=>{if(mini)mini.holding=false}));
+$('cast').onclick=startFishing;
+$('bag').onclick=()=>{let cards=state.fish.length?state.fish.map((f,i)=>`<div class="card"><strong>${f.emoji} ${f.name}</strong>${f.rarity} · ${f.size} cm<br>${f.sex} · 🪙${f.value}<br><button onclick="sell(${i})">Jual</button><button onclick="toTank(${i})">Akuarium</button></div>`).join(''):'<p>Belum ada ikan. Cuba memancing di tebing sungai, tasik atau laut.</p>';panel('🎒 Koleksi Ikan',`<p>Jumlah: ${state.fish.length} ikan</p><div class="cards">${cards}</div>`)}
+window.sell=i=>{let f=state.fish.splice(i,1)[0];state.coins+=f.value;updateCoins();save(true);$('bag').click();toast('Ikan dijual +'+f.value+' syiling')};
+window.toTank=i=>{let f=state.fish.splice(i,1)[0];state.tank.push(f);save(true);$('bag').click();toast(f.name+' dipindahkan ke akuarium')};
+$('shop').onclick=()=>panel('🛒 Kedai',`<p>Syiling: 🪙 ${state.coins} · Umpan: ${state.bait}</p><div class="cards"><div class="card"><strong>🪱 10 Umpan</strong>20 syiling<button onclick="buy('bait')">Beli</button></div><div class="card"><strong>🎣 Joran premium</strong>100 syiling<button onclick="buy('rod')">Beli</button></div><div class="card"><strong>🪴 Hiasan rumah</strong>60 syiling<button onclick="buy('decor')">Beli</button></div><div class="card"><strong>🏡 Upgrade rumah</strong>180 syiling<button onclick="buy('house')">Beli</button></div></div>`);
+window.buy=k=>{let cost={bait:20,rod:100,decor:60,house:180}[k];if(state.coins<cost){toast('Syiling tidak cukup');return}if(k==='rod'&&state.rod>1||k==='house'&&state.house>1){toast('Upgrade sudah dimiliki');return}state.coins-=cost;if(k==='bait')state.bait+=10;if(k==='rod')state.rod++;if(k==='decor')state.decor++;if(k==='house')state.house++;updateCoins();save(true);$('shop').click();toast('Pembelian berjaya!')};
+$('home').onclick=()=>panel('🏡 Rumah Pemain',`<p>Rumah tahap ${state.house} · Hiasan ${state.decor}</p><p>Level ${state.level} · XP ${state.xp}/${state.level*100}</p><p>Jumlah ikan disimpan: ${state.fish.length+state.tank.length}</p><button class="wide" onclick="saveGame()">Simpan progress</button>`);
+window.saveGame=()=>{save();closePanel()};
+$('breed').onclick=()=>{let m=state.tank.filter(f=>f.sex==='Jantan').length,f=state.tank.filter(f=>f.sex==='Betina').length;panel('🥚 Pembiakan',`<p>Ikan akuarium: ${state.tank.length} · Jantan ${m} · Betina ${f}</p><p>Telur: ${state.eggs}</p><p>Perlu ikan jantan dan betina di dalam akuarium.</p><button class="wide" onclick="breedNow()">Bertelur (guna pasangan ikan)</button><button class="wide" onclick="hatch()">Tetaskan telur</button>`)};
+window.breedNow=()=>{let m=state.tank.some(f=>f.sex==='Jantan'),f=state.tank.some(f=>f.sex==='Betina');if(!m||!f){toast('Perlu seekor jantan dan seekor betina di akuarium');return}state.eggs+=5+Math.floor(Math.random()*6);save(true);$('breed').click();toast('🥚 Ikan menghasilkan telur!')};
+window.hatch=()=>{if(!state.eggs){toast('Tiada telur');return}let n=Math.min(3,state.eggs);state.eggs-=n;for(let i=0;i<n;i++){let f=awardFish(species[Math.floor(Math.random()*3)]);f.name='Anak '+f.name;f.size='3.0'}save(true);$('breed').click();toast(n+' anak ikan menetas!')};
+$('contest').onclick=()=>panel('🏆 Pertandingan Ikan',`<p>Ikan: ${state.fish.length+state.tank.length} · Kemenangan: ${state.contests}</p><p>Ikan besar dan rare mempunyai peluang menang lebih tinggi.</p><button class="wide" onclick="contestNow()">Sertai pertandingan · 10 syiling</button>`);
+window.contestNow=()=>{let all=[...state.fish,...state.tank];if(!all.length){toast('Tangkap ikan dahulu');return}if(state.coins<10){toast('Perlu 10 syiling');return}state.coins-=10;let avg=all.reduce((a,f)=>a+f.value+Number(f.size||10),0)/all.length;if(Math.random()<(avg>75?.8:.5)){state.contests++;state.coins+=60;toast('🏆 Menang! Hadiah 60 syiling')}else toast('Belum menang. Cuba lagi!');updateCoins();save(true);$('contest').click()};
+$('save').onclick=()=>save();
+const stick=$('stick'),nub=$('nub');let active=false;function joyMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),m=34;if(l>m){dx=dx/l*m;dy=dy/l*m}joy.x=dx/m;joy.y=dy/m;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);joyMove(e)});stick.addEventListener('pointermove',e=>{if(active)joyMove(e)});function joyEnd(){active=false;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function tree(x,y,s=1){g.save();g.translate(x,y);g.scale(s,s);rect(-7,2,14,30,'#825637');rect(-22,-24,44,31,'#317f4a');rect(-15,-34,30,18,'#4b9b55');rect(-18,-10,36,11,'#3d914c');rect(-12,-28,7,6,'#75bd62');rect(7,-17,7,6,'#75bd62');g.restore()}
+function drawWorld(){
+ g.clearRect(0,0,W,H);let scale=Math.min(W/390,H/700);g.save();g.translate(W/2-p.x*scale,H/2-p.y*scale);g.scale(scale,scale);
+ // broad meadow base and pixel grass tiles
+ rect(-1400,-1100,2800,2300,'#83c96c');
+ for(let y=-1000;y<1100;y+=38)for(let x=-1350;x<1350;x+=38){let n=Math.abs(Math.floor(x/38)*13+Math.floor(y/38)*7)%5;rect(x,y,36,36,['#86cc70','#80c568','#8bce73','#7fc266','#89ca70'][n]);if(n===2){rect(x+9,y+11,3,3,'#b1dc7b');rect(x+27,y+26,3,3,'#b1dc7b')}}
+ // winding river from waterfall north to southern coast
+ g.beginPath();g.moveTo(riverX(-1100)-72,-1100);for(let y=-1100;y<=700;y+=35)g.lineTo(riverX(y)-72,y);for(let y=700;y>=-1100;y-=35)g.lineTo(riverX(y)+72,y);g.closePath();g.fillStyle='#4db4d3';g.fill();
+ g.strokeStyle='#d5c28a';g.lineWidth=9;g.stroke();
+ // river shimmer
+ for(let y=-900;y<700;y+=82){let x=riverX(y);rect(x-35,y,26,3,'#9de4e9');rect(x+13,y+20,31,3,'#8bdbe5')}
+ // waterfall top pool + cliff and falling water
+ rect(-460,-600,155,110,'#4aafcf');rect(-500,-645,225,34,'#8b795b');rect(-500,-611,225,18,'#a5a07a');rect(-420,-610,58,86,'#a7e9ee');rect(-412,-603,43,72,'#d1f5ef');rect(-430,-527,75,8,'#4aafcf');
+ // lake on west side
+ g.beginPath();g.ellipse(-480,-300,160,115,0,0,Math.PI*2);g.fillStyle='#4eb6d3';g.fill();g.strokeStyle='#d8c58f';g.lineWidth=10;g.stroke();for(let i=0;i<8;i++)rect(-560+i*20,-330+(i%3)*36,16,3,'#a0e5e9');
+ // sea south east, sandy beach
+ rect(560,430,850,680,'#358db9');rect(530,430,30,680,'#d7c18b');rect(560,430,850,18,'#e5d09a');for(let i=0;i<16;i++)rect(580+(i*57)%720,475+(i*83)%540,25,3,'#6fc4d9');
+ // paths, bridge, house
+ rect(150,-410,74,900,'#d8bd83');rect(-380,90,900,48,'#d8bd83');
+ // bridge spanning main river
+ let bx=riverX(35);rect(bx-142,8,284,55,'#765036');rect(bx-142,8,284,8,'#b98755');for(let x=bx-130;x<bx+135;x+=24){rect(x,1,8,13,'#d7b17b');rect(x,57,8,13,'#d7b17b')}for(let x=bx-130;x<bx+135;x+=28)rect(x,26,16,4,'#d7b17b');
+ // village house
+ rect(240,-340,160,116,'#f0d99d');rect(220,-355,200,35,'#a94f42');for(let x=230;x<415;x+=20)rect(x,-361,13,10,'#b95f4b');rect(298,-280,38,56,'#81563b');rect(256,-315,30,28,'#78c7d4');rect(352,-315,30,28,'#78c7d4');
+ // garden plots
+ rect(245,-205,145,65,'#98704a');for(let i=0;i<6;i++){rect(255+i*21,-190,11,15,'#4f9a4c');rect(258+i*21,-197,6,7,'#78c65b')}
+ // trees around map edges
+ for(let i=0;i<34;i++){let x=((i*173)%1120)-560,y=((i*227)%1450)-720;if(Math.abs(x-riverX(y))>145&&!(x>500&&y>400))tree(x,y,.8+(i%3)*.12)}
+ // flowers
+ for(let i=0;i<70;i++){let x=((i*97)%1050)-525,y=((i*137)%1250)-620;if(Math.abs(x-riverX(y))>120){rect(x,y,4,4,i%3?'#ffdf70':'#ff9bb0');rect(x+3,y+3,3,3,'#fff0d0')}}
+ // labels
+ g.font='bold 13px monospace';g.textAlign='center';g.fillStyle='#fff';g.fillText('AIR TERJUN',-385,-665);g.fillText('TASIK RAHsia',-480,-170);g.fillText('JAMBATAN KAYU',bx,95);g.fillText('PANTAI & LAUT',780,500);g.fillText('RUMAH PEMAIN',320,-375);
+ // player shadow + pixel sprite
+ rect(p.x-12,p.y+16,24,5,'#477b4855');let bob=Math.sin(p.walk)*2,dir=p.dir;
+ g.save();g.translate(p.x,p.y);g.scale(dir<0?-1:1,1);
+ rect(-10,-7+bob,20,22,'#397db6');rect(-8,-22+bob,16,16,'#f2c49a');rect(-10,-28+bob,20,8,'#65432f');rect(-12,-34+bob,24,7,'#e5b95f');rect(-8,15+bob,7,12,'#344d72');rect(2,15-bob,7,12,'#344d72');rect(-9,26+bob,9,4,'#69452f');rect(2,26-bob,9,4,'#69452f');rect(-4,-17+bob,3,3,'#34251f');rect(4,-17+bob,3,3,'#34251f');g.restore();
+ g.restore();
+}
+let last=performance.now();function loop(now){let dt=Math.min((now-last)/1000,.04);last=now;if(mode==='world'&&!mini){let nx=clamp(p.x+joy.x*155*dt,-900,1050),ny=clamp(p.y+joy.y*155*dt,-950,900);if(!blocked(nx,p.y))p.x=nx;if(!blocked(p.x,ny))p.y=ny;if(Math.abs(joy.x)+Math.abs(joy.y)>.05){p.walk+=dt*12;if(joy.x<-.1)p.dir=-1;else if(joy.x>.1)p.dir=1}}if(mode==='world')drawWorld();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.getElementById('tank3d');let renderer,scene,camera,fishGroups=[];
+const state=(()=>{try{return JSON.parse(localStorage.getItem('fishingLifeSaveV1')||'{}')}catch(e){return {}}})();
+const catalog={keli:{color:0x687f8b,shape:'long'},lampam:{color:0xe6ae4a,shape:'round'},tilapia:{color:0xdf7867,shape:'round'},haruan:{color:0x63894f,shape:'long'},patin:{color:0xa6a9ad,shape:'long'},koi:{color:0xf28b48,shape:'koi'},arowana:{color:0xe4a43e,shape:'long'},rainbow:{color:0xb76bd2,shape:'koi'}};
+function material(color,opts={}){return new THREE.MeshStandardMaterial({color,roughness:.38,...opts})}
+function buildFish(record,index,root){
+ let legacyMap={'Ikan Keli':'keli','Ikan Lampam':'lampam','Tilapia Merah':'tilapia','Haruan':'haruan','Ikan Patin':'patin','Koi':'koi','Arowana':'arowana','Koi Pelangi':'rainbow'};let data=catalog[record.id]||catalog[legacyMap[record.name]]||catalog.koi,base=data.color,grp=new THREE.Group();root.add(grp);
+ let body=new THREE.Mesh(new THREE.SphereGeometry(.43,20,14),material(base));body.scale.set(data.shape==='long'?1.65:1.18,data.shape==='long'?.52:.78,.62);grp.add(body);
+ let tail=new THREE.Mesh(new THREE.BufferGeometry(),material(base));
+ let tailGeo=new THREE.ConeGeometry(data.shape==='long'?.25:.34,.62,3);tail.geometry=tailGeo;tail.rotation.z=-Math.PI/2;tail.position.x=-.78;grp.add(tail);
+ let dorsal=new THREE.Mesh(new THREE.ConeGeometry(.23,.42,4),material(base));dorsal.position.set(-.02,.37,0);dorsal.rotation.z=Math.PI;grp.add(dorsal);
+ let fin=new THREE.Mesh(new THREE.ConeGeometry(.17,.35,4),material(base));fin.position.set(.05,-.28,.1);fin.rotation.z=Math.PI/2;grp.add(fin);
+ let eye=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),material(0x15252c));eye.position.set(.43,.08,.24);grp.add(eye);
+ if(record.id==='koi'||record.id==='rainbow'||record.id==='tilapia'){let patch=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),material(record.id==='rainbow'?0xffe36a:0xfff1d5));patch.scale.set(.8,.4,.15);patch.position.set(.12,.2,.34);grp.add(patch)}
+ if(record.id==='arowana'){for(let j=0;j<4;j++){let bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.12,.02),material(0xffd16d));bar.position.set(-.35+j*.18,.02,.33);grp.add(bar)}}
+ let s=Math.max(.65,Math.min(1.2,Number(record.size||30)/30));grp.scale.setScalar(s*.85);grp.position.set(-2.7+(index%4)*1.75,.9+Math.floor(index/4)*.9,-.5+(index%3)*.6);
+ fishGroups.push({grp,tail,phase:Math.random()*6.28,speed:.5+Math.random()*.35,baseX:grp.position.x,baseY:grp.position.y,range:.7+Math.random()*.65});
+}
+function createScene(){
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9bdced);camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);camera.position.set(0,5.4,11.5);camera.lookAt(0,1.45,0);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x547a83,2));let light=new THREE.DirectionalLight(0xfff2d4,2);light.position.set(-4,8,5);scene.add(light);
+ let root=new THREE.Group();scene.add(root);
+ function box(w,h,d,color,x,y,z,transparent=false){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,transparent?{transparent:true,opacity:.2}:{}));o.position.set(x,y,z);root.add(o)}
+ box(8,.18,3.5,0x75533a,0,0,0);box(8,.15,3.5,0x75533a,0,3.3,0);box(.14,3.3,3.5,0x75533a,-4,1.65,0);box(.14,3.3,3.5,0x75533a,4,1.65,0);box(8,3.3,.12,0x7dd8e5,0,1.65,-1.7,true);box(8,3.3,.12,0x7dd8e5,0,1.65,1.7,true);box(7.8,.15,3.2,0xd9c18a,0,.22,0);
+ for(let i=0;i<20;i++){let o=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.16,10,8),material(0x788b8b));o.position.set(-3.8+Math.random()*7.6,.34,-1.5+Math.random()*3);root.add(o)}
+ for(let i=0;i<12;i++){let o=new THREE.Mesh(new THREE.ConeGeometry(.12,.7+Math.random()*.7,7),material(0x3b9b67));o.position.set(-3.6+i*.65,.8,-1.25+(i%3)*.9);root.add(o)}
+ function refreshTankFish(){fishGroups.forEach(f=>root.remove(f.grp));fishGroups=[];let latest={};try{latest=JSON.parse(localStorage.getItem('fishingLifeSaveV1')||'{}')}catch(e){}let records=Array.isArray(latest.tank)?latest.tank:[];if(records.length){records.slice(0,12).forEach((f,i)=>buildFish(f,i,root))}else{let sample=[{id:'koi',size:30},{id:'lampam',size:25},{id:'arowana',size:35}];sample.forEach((f,i)=>buildFish(f,i,root))}}
+ refreshTankFish();window.refreshTankFish=refreshTankFish;
+ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let t=clock.getElapsedTime();fishGroups.forEach(f=>{let a=Math.sin(t*f.speed+f.phase);f.grp.position.x=f.baseX+a*f.range;f.grp.position.y=f.baseY+Math.sin(t*1.5+f.phase)*.16;f.grp.rotation.y=a*.4;f.tail.rotation.y=Math.sin(t*9+f.phase)*.55});renderer.render(scene,camera)}animate();
+ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+}
+try{createScene()}catch(e){console.warn('3D aquarium error',e)}
+document.getElementById('tank').onclick=()=>{if(window.refreshTankFish)window.refreshTankFish();document.getElementById('world').style.display='none';canvas.style.display='block';document.getElementById('stick').style.display='none';document.getElementById('actions').style.display='none';document.getElementById('back').style.display='block';document.getElementById('loc').textContent='🐠 Akuarium 3D';document.getElementById('tip').textContent='Aquarium memaparkan ikan yang telah anda pindahkan ke sini. Jika kosong, ikan contoh dipaparkan.'};
+document.getElementById('back').onclick=()=>{canvas.style.display='none';document.getElementById('world').style.display='block';document.getElementById('stick').style.display='block';document.getElementById('actions').style.display='grid';document.getElementById('back').style.display='none';document.getElementById('loc').textContent='🌿 Kampung Sungai';document.getElementById('tip').textContent='Map luas: sungai, tasik, air terjun, jambatan dan laut. Dekati air untuk memancing.'};
+</script>
+</body></html>
